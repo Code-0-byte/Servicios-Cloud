@@ -1,0 +1,47 @@
+# Servicios de aplicacion de la Fase 1 (partes 2 y 3), todavia sin Kubernetes. Se ejecuta en aliso-app:
+#   docker compose -f infra/aliso-app/compose.yaml up -d --build
+# La API queda en http://192.168.56.10:5000 desde Windows. La pasarela no se publica:
+# solo la ve el worker por la red de Compose.
+x-aws: &aws
+  AWS_ENDPOINT_URL: http://10.70.20.20:4566
+  AWS_DEFAULT_REGION: us-east-1
+  # LocalStack acepta cualquier credencial; estas no son claves reales.
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+
+services:
+  api:
+    build: ../../api
+    image: aliso/api:0.1
+    container_name: api
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      <<: *aws
+      REDIS_HOST: 10.70.20.20
+    mem_limit: 256m
+    cpus: 0.5
+
+  worker:
+    build: ../../worker
+    image: aliso/worker:0.1
+    container_name: worker
+    restart: unless-stopped
+    environment:
+      <<: *aws
+      PASARELA_URL: http://pasarela:5001
+      CB_UMBRAL: "2"
+      CB_ESPERA: "15"
+    depends_on:
+      - pasarela
+    mem_limit: 128m
+    cpus: 0.5
+
+  pasarela:
+    build: ../../worker/pasarela
+    image: aliso/pasarela:0.1
+    container_name: pasarela
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25

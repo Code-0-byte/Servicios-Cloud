@@ -1,0 +1,6 @@
+# Carga los tableros JSON de monitoreo/grafana/tableros/ al arrancar Grafana.
+apiVersion: 1
+providers:
+  - name: aliso
+    options:
+      path: /etc/grafana/tableros

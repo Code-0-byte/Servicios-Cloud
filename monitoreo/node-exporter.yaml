@@ -1,0 +1,16 @@
+# Node Exporter: CPU, RAM, disco y red de la VM en el puerto 9100. Corre en las dos VM:
+#   aliso-app:   k8s/desplegar.sh lo levanta con docker compose -f monitoreo/node-exporter.yaml up -d
+#   aliso-datos: lo incluye infra/aliso-datos/compose.yaml
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    container_name: node-exporter
+    restart: unless-stopped
+    # Red y procesos del anfitrion: asi mide la VM y no el contenedor.
+    network_mode: host
+    pid: host
+    command: ["--path.rootfs=/host"]
+    volumes:
+      - /:/host:ro,rslave
+    mem_limit: 64m
+    cpus: 0.2

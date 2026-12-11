@@ -1,0 +1,78 @@
+﻿Validacion Fase 2 - 2026-12-06T13:02:19
+
+=== 1. Deployments listos (api con 2 replicas), Services, Ingress NGINX y puerto 80 publicado ===
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES               SELECTOR
+deployment.apps/api        2/2     2            2           12m   api          aliso/api:0.1        app=api
+deployment.apps/pasarela   1/1     1            1           12m   pasarela     aliso/pasarela:0.1   app=pasarela
+deployment.apps/worker     1/1     1            1           12m   worker       aliso/worker:0.1     app=worker
+
+NAME                            READY   STATUS    RESTARTS   AGE   IP              NODE       NOMINATED NODE   READINESS GATES
+pod/api-64857467fc-c7jbf        1/1     Running   0          12m   10.244.120.86   minikube   <none>           <none>
+pod/api-64857467fc-frgsj        1/1     Running   0          12m   10.244.120.83   minikube   <none>           <none>
+pod/pasarela-7dbdb5b965-sc8hm   1/1     Running   0          12m   10.244.120.81   minikube   <none>           <none>
+pod/worker-5f6484694c-v9v5k     1/1     Running   0          12m   10.244.120.80   minikube   <none>           <none>
+
+NAME               TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/api        ClusterIP   10.108.138.235   <none>        5000/TCP   12m   app=api
+service/pasarela   ClusterIP   10.104.247.111   <none>        5001/TCP   12m   app=pasarela
+
+NAME                            CLASS   HOSTS   ADDRESS        PORTS   AGE
+ingress.networking.k8s.io/api   nginx   *       192.168.49.2   80      12m
+active
+RESULTADO: OK
+
+=== 2. Prueba comun por NGINX: 3 pedidos hogar (40, 60, 15) -> 2 ventas, S/ 100.00 ===
+POST http://192.168.56.10/pedidos monto 40 -> pendiente f2afb3c5-5797-4bad-953c-23f03d45e7a1
+POST http://192.168.56.10/pedidos monto 60 -> pendiente b24657c6-4ed4-4e51-9429-d8df64f14d61
+POST http://192.168.56.10/pedidos monto 15 -> pendiente dbe518df-ca22-4756-880c-f09acfa3af4e
+GET http://192.168.56.10/pedidos/f2afb3c5-5797-4bad-953c-23f03d45e7a1 -> completado S/ 40.0
+GET http://192.168.56.10/pedidos/b24657c6-4ed4-4e51-9429-d8df64f14d61 -> completado S/ 60.0
+GET http://192.168.56.10/pedidos/dbe518df-ca22-4756-880c-f09acfa3af4e -> fallido S/ 15.0
+Reporte: 3 pedidos, 2 ventas, S/ 100.00
+RESULTADO: OK
+
+=== 3. Cuotas de CPU, RAM, disco y red visibles ===
+Name:                       aliso-cuota
+Namespace:                  aliso
+Resource                    Used   Hard
+--------                    ----   ----
+limits.cpu                  1750m  3
+limits.ephemeral-storage    550Mi  4Gi
+limits.memory               704Mi  2Gi
+pods                        4      10
+requests.cpu                350m   1
+requests.ephemeral-storage  270Mi  2Gi
+requests.memory             352Mi  1Gi
+--- recursos y cuota de red por pod ---
+POD                         REQ                                                  LIM                                                  RED
+api-64857467fc-c7jbf        map[cpu:100m ephemeral-storage:100Mi memory:128Mi]   map[cpu:500m ephemeral-storage:200Mi memory:256Mi]   10M
+api-64857467fc-frgsj        map[cpu:100m ephemeral-storage:100Mi memory:128Mi]   map[cpu:500m ephemeral-storage:200Mi memory:256Mi]   10M
+pasarela-7dbdb5b965-sc8hm   map[cpu:50m ephemeral-storage:20Mi memory:32Mi]      map[cpu:250m ephemeral-storage:50Mi memory:64Mi]     5M
+worker-5f6484694c-v9v5k     map[cpu:100m ephemeral-storage:50Mi memory:64Mi]     map[cpu:500m ephemeral-storage:100Mi memory:128Mi]   5M
+--- limites tc aplicados por Calico en el nodo ---
+cali0a1e626ca0d rate 5Mbit
+cali3666768f105 rate 5Mbit
+cali852dac1226f rate 10Mbit
+calia569cfb852c rate 10Mbit
+RESULTADO: OK
+
+=== 4. La cuota de red se respeta (iperf3: 10M con cuota vs sin cuota) ===
+--- con cuota (iperf3-cliente, egress 10M) ---
+[  5]   0.00-10.10  sec  12.5 MBytes  10.4 Mbits/sec                  receiver
+--- sin cuota (pod temporal) ---
+[  5]   0.00-5.00   sec  3.95 GBytes  6789 Mbits/sec                  receiver
+con cuota: 10.4 Mbit/s | sin cuota: 6789 Mbit/s
+CUOTA DE RED: OK
+RESULTADO: OK
+
+=== 5. Metrics Server entrega metricas y el HPA (2 a 4) las lee ===
+NAME                        CPU(cores)   MEMORY(bytes)   
+api-64857467fc-c7jbf        1m           119Mi           
+api-64857467fc-frgsj        1m           120Mi           
+pasarela-7dbdb5b965-sc8hm   1m           36Mi            
+worker-5f6484694c-v9v5k     1m           44Mi            
+NAME   REFERENCE        TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+api    Deployment/api   cpu: 1%/60%   2         4         2          13m
+RESULTADO: OK
+
+Fallos: 0

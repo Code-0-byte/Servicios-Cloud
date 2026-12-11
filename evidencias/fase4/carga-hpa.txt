@@ -1,0 +1,17 @@
+14:01:11 carga: 16 hilos, 150 s, GET http://192.168.56.10/pedidos/61dfe620-6ba7-4b56-b581-beb9644352d5
+14:01:11    5008 solicitudes      0 errores  p95    70.3 ms
+14:01:21    5239 solicitudes      0 errores  p95    70.3 ms
+14:01:31    4022 solicitudes      0 errores  p95    86.9 ms
+14:01:41    3972 solicitudes      0 errores  p95    91.3 ms
+14:01:51    5342 solicitudes      0 errores  p95    62.5 ms
+14:02:01    5520 solicitudes      0 errores  p95    57.6 ms
+14:02:11    5679 solicitudes      0 errores  p95    56.6 ms
+14:02:21    5743 solicitudes      0 errores  p95    57.6 ms
+14:02:31    5668 solicitudes      0 errores  p95    58.6 ms
+14:02:41    5667 solicitudes      0 errores  p95    58.6 ms
+14:02:51    5620 solicitudes      0 errores  p95    57.6 ms
+14:03:01    5776 solicitudes      0 errores  p95    56.6 ms
+14:03:11    5549 solicitudes      0 errores  p95    58.1 ms
+14:03:21    5767 solicitudes      0 errores  p95    54.7 ms
+14:03:31    5572 solicitudes      0 errores  p95    58.6 ms
+   TOTAL   80144 solicitudes      0 errores  p95    64.4 ms  (534.3 solicitudes/s)

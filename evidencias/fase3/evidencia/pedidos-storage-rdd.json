@@ -1,0 +1,71 @@
+[
+  {
+    "id": 6,
+    "name": "AdaptiveSparkPlan isFinalPlan=false\n+- Exchange RoundRobinPartitioning(4), REPARTITION_BY_NUM, [plan_id=6]\n   +- FileScan csv [pedido_id#0,fecha#1,categoria#2,monto#3,estado#4] Batched: false, DataFilters: [], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/datos/pedidos.csv], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<pedido_id:string,fecha:string,categoria:string,monto:decimal(12,2),estado:string>\n",
+    "numPartitions": 4,
+    "numCachedPartitions": 4,
+    "storageLevel": "Disk Memory Deserialized 1x Replicated",
+    "memoryUsed": 3576,
+    "diskUsed": 0,
+    "dataDistribution": [
+      {
+        "address": "172.18.0.7:39175",
+        "memoryUsed": 3560,
+        "memoryRemaining": 122591139,
+        "diskUsed": 0,
+        "onHeapMemoryUsed": 3560,
+        "offHeapMemoryUsed": 0,
+        "onHeapMemoryRemaining": 122591139,
+        "offHeapMemoryRemaining": 0
+      },
+      {
+        "address": "172.18.0.6:36845",
+        "memoryUsed": 16,
+        "memoryRemaining": 122637817,
+        "diskUsed": 0,
+        "onHeapMemoryUsed": 16,
+        "offHeapMemoryUsed": 0,
+        "onHeapMemoryRemaining": 122637817,
+        "offHeapMemoryRemaining": 0
+      }
+    ],
+    "partitions": [
+      {
+        "blockName": "rdd_6_1",
+        "storageLevel": "Memory Deserialized 1x Replicated",
+        "memoryUsed": 1176,
+        "diskUsed": 0,
+        "executors": [
+          "1"
+        ]
+      },
+      {
+        "blockName": "rdd_6_2",
+        "storageLevel": "Memory Deserialized 1x Replicated",
+        "memoryUsed": 1192,
+        "diskUsed": 0,
+        "executors": [
+          "1"
+        ]
+      },
+      {
+        "blockName": "rdd_6_3",
+        "storageLevel": "Memory Deserialized 1x Replicated",
+        "memoryUsed": 1192,
+        "diskUsed": 0,
+        "executors": [
+          "1"
+        ]
+      },
+      {
+        "blockName": "rdd_6_0",
+        "storageLevel": "Memory Deserialized 1x Replicated",
+        "memoryUsed": 16,
+        "diskUsed": 0,
+        "executors": [
+          "0"
+        ]
+      }
+    ]
+  }
+]

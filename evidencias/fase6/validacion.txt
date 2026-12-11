@@ -1,0 +1,48 @@
+﻿Validacion Fase 6 - 2026-12-06T15:20:30
+
+=== 1. Caida de una replica con carga alta (16 hilos, 4 replicas) y preStop de 5 s: 0 errores ===
+15:20:30 cpu=2% replicas=2 deseadas=2
+15:21:57 cpu=459% replicas=4 deseadas=4
+20:21:58 borro api-586b8d6784-7l7mr (replicas: api-586b8d6784-7l7mr api-586b8d6784-djktr api-586b8d6784-hcpql api-586b8d6784-mxr55)
+pod "api-586b8d6784-7l7mr" deleted from aliso namespace
+20:22:06 Kubernetes creo api-586b8d6784-jml64 en 8015 ms
+20:22:15 api-586b8d6784-jml64 Ready: reposicion en 16730 ms
+api   4/4   4     4     152m
+15:23:11    5642 solicitudes      0 errores  p95    56.6 ms
+15:23:21    5584 solicitudes      0 errores  p95    55.6 ms
+   TOTAL   89650 solicitudes      0 errores  p95    70.8 ms  (498.1 solicitudes/s)
+RESULTADO: OK
+
+=== 2. Caida abrupta de una replica (--grace-period=0 --force) con carga ligera ===
+15:26:43 cpu=1% replicas=2 deseadas=2
+20:27:04 borro api-586b8d6784-djktr (replicas: api-586b8d6784-djktr api-586b8d6784-hcpql)
+Warning: Immediate deletion does not wait for confirmation that the running resource has been terminated. The resource may continue to run on the cluster indefinitely.
+pod "api-586b8d6784-djktr" force deleted from aliso namespace
+20:27:05 Kubernetes creo api-586b8d6784-6wxhb en 397 ms
+20:27:13 api-586b8d6784-6wxhb Ready: reposicion en 8438 ms
+api   2/2   2     2     157m
+15:27:33    1632 solicitudes      0 errores  p95    43.9 ms
+   TOTAL    9162 solicitudes      2 errores  p95    44.9 ms  (152.7 solicitudes/s)
+Errores por tipo: {'TimeoutError': 2}
+Errores en la caida abrupta: 2 (se reportan; no hay umbral)
+RESULTADO: OK
+
+=== 3. Caida de un Worker de Spark: Docker lo reinicia y el reporte vuelve a usar 2 ejecutores ===
+20:27:45 mato el Worker 2 (pid 1638 en la VM)
+20:27:55 2 Workers ALIVE otra vez en 9757 ms (reinicios: 1)
+master: spark://172.18.0.5:7077 ALIVE
+worker: worker-20261206202753-172.18.0.4-40169 172.18.0.4 1 core, 640 MiB
+worker: worker-20261206200944-172.18.0.6-42279 172.18.0.6 1 core, 640 MiB
+Ejecutores: 2
+Cache (rdd, particiones en memoria, bytes): [('AdaptiveSparkPlan isFinalPlan=false\n+- Exchange RoundRobinPartitioning(4), REPARTITION_BY_NUM, [plan_id=6]\n   +- FileScan csv [pedido_id#0,fecha#1,categoria#2,monto#3,estado#4] Batched: false, DataFilters: [], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/datos/lote_10000.csv], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<pedido_id:string,fecha:string,categoria:string,monto:decimal(12,2),estado:string>\n', 4, 754424)]
+RESULTADO: OK
+
+=== 4. Caida de un proceso de CloudServer: el contenedor se reinicia y el exportador vuelve a subir el CSV ===
+20:28:37 mato mdserver.js en cloudserver
+20:29:10 cloudserver reiniciado y respondiendo en 32877 ms
+DynamoDB: 12 pedidos exportados a CSV (1002 bytes)
+CloudServer: subido s3://aliso-reportes/pedidos/pedidos.csv
+CloudServer: recuperado en /datos/pedidos.csv (identico al exportado)
+RESULTADO: OK
+
+Fallos: 0

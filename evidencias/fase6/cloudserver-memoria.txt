@@ -1,0 +1,5 @@
+Prueba de memoria de CloudServer - 2026-12-06 20:35
+5 objetos de 50 MiB: subir, leer, comparar y borrar (boto3 desde el contenedor exportador)
+5 x 50 MiB subidos, leidos, comparados y borrados en 14.3 s
+Pico de memoria (docker stats cada 1 s): 390.5MiB / 512MiB
+Sin OOM (OOMKilled=false); el unico reinicio es el de la prueba 4 de validacion.txt

@@ -1,0 +1,19 @@
+﻿Ensayo de la demo - 2026-12-06T16:06:37 (min:seg desde el inicio)
+00:00 A. registrar pedido
+00:00    -> pendiente 7c01e473-40e1-4484-b07c-02b92acc4e78
+00:05 A. consultar: completado
+00:05 B. lanzar carga 240 s, 16 hilos
+00:50 C. borrar una replica
+00:50    21:07:28 borro api-586b8d6784-95xtw (replicas: api-586b8d6784-95xtw api-586b8d6784-hcpql)
+00:51    pod "api-586b8d6784-95xtw" deleted from aliso namespace
+00:52    21:07:30 Kubernetes creo api-586b8d6784-r6c5l en 1210 ms
+00:59    21:07:37 api-586b8d6784-r6c5l Ready: reposicion en 8401 ms
+00:59    api   2/2   2     2     3h17m
+01:21 C. hpa: cpu=334% replicas=4 deseadas=4
+01:21 A. exportar y reporte de Spark (con la carga aun corriendo)
+02:12    |hogar    |16     |13    |590.00      |
+02:12    Ejecutores: 2
+02:12 fin del guion
+04:06    carga: 16:10:33    6115 solicitudes      0 errores  p95    56.6 ms
+04:06    carga:    TOTAL  123047 solicitudes      0 errores  p95    67.9 ms  (512.7 solicitudes/s)
+Resultado: guion completo en 2:12 sin narrar (con explicacion, unos 5 min); 0 errores en 123 047 solicitudes durante la carga, la caida de la replica y el reporte de Spark.

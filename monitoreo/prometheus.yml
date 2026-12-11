@@ -1,0 +1,28 @@
+# Prometheus en aliso-datos. Lee cada 5 s para que las pruebas cortas (caida de replica, HPA) se vean.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  # Node Exporter de las dos VM (red interna aliso-interna).
+  - job_name: nodos
+    static_configs:
+      - targets: ["10.70.20.10:9100"]
+        labels: {vm: aliso-app}
+      - targets: ["10.70.20.20:9100"]
+        labels: {vm: aliso-datos}
+
+  # Metricas HTTP de la API tal como las ve NGINX: solicitudes por codigo y latencia de todas las replicas.
+  # aliso-app reenvia 10.70.20.10:10254 al NodePort 30254 de Minikube (k8s/desplegar.sh).
+  - job_name: api
+    static_configs:
+      - targets: ["10.70.20.10:10254"]
+
+  # Replicas de los Deployments y del HPA (kube-state-metrics, k8s/estado.yaml).
+  - job_name: estado
+    static_configs:
+      - targets: ["10.70.20.10:30255"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

@@ -1,0 +1,4 @@
+Latencia de red a AWS sa-east-1 (Sao Paulo) desde la PC del laboratorio - 2026-12-06
+Metodo: tiempo de conexion TCP (curl time_connect, 1 ida y vuelta), 10 intentos por destino. El ping (ICMP) esta bloqueado por AWS.
+ec2.sa-east-1.amazonaws.com min 89 ms mediana 91 ms max 132 ms (n=10)
+dynamodb.sa-east-1.amazonaws.com min 88 ms mediana 89 ms max 98 ms (n=10)

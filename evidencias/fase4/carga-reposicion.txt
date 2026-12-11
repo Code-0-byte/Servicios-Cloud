@@ -1,0 +1,8 @@
+14:00:10 carga: 2 hilos, 60 s, GET http://192.168.56.10/pedidos/529fd1e3-25e1-4424-8dfb-0bb1314dd15d
+14:00:10    1647 solicitudes      0 errores  p95    44.9 ms
+14:00:20    1586 solicitudes      0 errores  p95    44.9 ms
+14:00:30    1478 solicitudes      0 errores  p95    46.9 ms
+14:00:40    1840 solicitudes      0 errores  p95    44.8 ms
+14:00:50    1852 solicitudes      0 errores  p95    44.2 ms
+14:01:00    1750 solicitudes      0 errores  p95    44.9 ms
+   TOTAL   10153 solicitudes      0 errores  p95    44.9 ms  (169.2 solicitudes/s)

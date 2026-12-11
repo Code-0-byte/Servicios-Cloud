@@ -1,0 +1,4 @@
+pedido_id,fecha,categoria,monto,estado
+3f6c1b2e-8a41-4d0e-9c55-0a1b2c3d4e01,2026-12-06T15:00:00Z,hogar,40.00,completado
+3f6c1b2e-8a41-4d0e-9c55-0a1b2c3d4e02,2026-12-06T15:05:00Z,hogar,60.00,completado
+3f6c1b2e-8a41-4d0e-9c55-0a1b2c3d4e03,2026-12-06T15:10:00Z,hogar,15.00,fallido

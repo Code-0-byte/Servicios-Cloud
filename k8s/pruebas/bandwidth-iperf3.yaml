@@ -1,0 +1,73 @@
+# Prueba de la Fase 0 (parte 4): ¿Minikube respeta la cuota de red?
+#
+# Ejecutar en aliso-app. Minikube debe usar Calico, que respeta las anotaciones
+# kubernetes.io/ingress-bandwidth y kubernetes.io/egress-bandwidth:
+#
+#   minikube start --cni=calico
+#   kubectl apply -f k8s/pruebas/bandwidth-iperf3.yaml
+#   kubectl wait --for=condition=Ready pod/iperf3-servidor pod/iperf3-cliente --timeout=120s
+#   kubectl exec iperf3-cliente -- iperf3 -c iperf3-servidor -t 10
+#
+# Resultado esperado: el cliente mide cerca de 10 Mbits/sec (limite de salida del cliente).
+# Si mide cientos de Mbits/sec o más, la cuota no se aplica: usar el plan B (tc en la VM)
+# y anotarlo en el contrato del pedido.
+#
+# Limpiar al terminar:
+#   kubectl delete -f k8s/pruebas/bandwidth-iperf3.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: iperf3-servidor
+  labels:
+    app: iperf3-servidor
+spec:
+  containers:
+    - name: iperf3
+      image: networkstatic/iperf3
+      args: ["-s"]
+      ports:
+        - containerPort: 5201
+      resources:
+        # Sin requests, Kubernetes reserva el limite completo y el nodo (2 CPU) se queda sin espacio.
+        requests:
+          cpu: 25m
+          memory: 16Mi
+        limits:
+          cpu: 250m
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: iperf3-servidor
+spec:
+  selector:
+    app: iperf3-servidor
+  ports:
+    - port: 5201
+      targetPort: 5201
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: iperf3-cliente
+  annotations:
+    kubernetes.io/ingress-bandwidth: "10M"
+    kubernetes.io/egress-bandwidth: "10M"
+    # Calico usa por defecto una rafaga de 4Gi bits: una prueba corta pasaria a toda velocidad.
+    qos.projectcalico.org/ingressBurst: "10M"
+    qos.projectcalico.org/egressBurst: "10M"
+spec:
+  containers:
+    - name: iperf3
+      image: networkstatic/iperf3
+      # Queda en espera para lanzar iperf3 con kubectl exec.
+      command: ["sleep", "infinity"]
+      resources:
+        # Sin requests, Kubernetes reserva el limite completo y el nodo (2 CPU) se queda sin espacio.
+        requests:
+          cpu: 25m
+          memory: 16Mi
+        limits:
+          cpu: 250m
+          memory: 64Mi

@@ -1,0 +1,16 @@
+# Publica las metricas del controlador NGINX (latencia y codigos HTTP de la API) en el puerto 30254
+# del nodo. k8s/desplegar.sh activa --enable-metrics y las reenvia a 10.70.20.10:10254 para Prometheus.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ingress-nginx-metricas
+  namespace: ingress-nginx
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: ingress-nginx
+    app.kubernetes.io/component: controller
+  ports:
+    - port: 10254
+      targetPort: 10254
+      nodePort: 30254

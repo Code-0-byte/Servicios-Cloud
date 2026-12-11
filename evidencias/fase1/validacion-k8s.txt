@@ -1,0 +1,75 @@
+﻿Validacion Fase 1 contra http://192.168.56.10 - 2026-12-06T15:15:46
+
+=== 1. Pruebas unitarias de la API y del worker ===
+Ran 2 tests in 0.001s
+
+OK
+Ran 4 tests in 0.003s
+
+OK
+RESULTADO: OK
+
+=== 2. La API rechaza pedidos invalidos con 400 ===
+POST {"categoria":"juguetes","monto":10} -> categoria debe ser una de: alimentos, electronica, hogar, ropa = 400
+POST {"categoria":"hogar","monto":-5} -> monto debe ser mayor que 0 = 400
+POST {"categoria":"hogar","monto":1.234} -> monto admite como maximo 2 decimales = 400
+POST no es json -> el cuerpo debe ser un objeto JSON = 400
+RESULTADO: OK
+
+=== 3. Prueba comun: 3 pedidos hogar (40, 60, 15) -> 2 completados, 1 fallido, S/ 100 ===
+POST monto 40 = 202
+  Location = /pedidos/22baea6d-e851-46b0-99b8-f0380687221e
+POST monto 60 = 202
+  Location = /pedidos/6b865692-d759-44fc-ae96-ab9083627df4
+POST monto 15 = 202
+  Location = /pedidos/c056838c-a02a-4b6c-9c1c-1522f745dfee
+GET 22baea6d-e851-46b0-99b8-f0380687221e -> 200 {"pedido_id":"22baea6d-e851-46b0-99b8-f0380687221e","fecha":"2026-12-06T20:15:58Z","categoria":"hogar","monto":40.0,"estado":"completado"}
+GET 6b865692-d759-44fc-ae96-ab9083627df4 -> 200 {"pedido_id":"6b865692-d759-44fc-ae96-ab9083627df4","fecha":"2026-12-06T20:15:59Z","categoria":"hogar","monto":60.0,"estado":"completado"}
+GET c056838c-a02a-4b6c-9c1c-1522f745dfee -> 200 {"pedido_id":"c056838c-a02a-4b6c-9c1c-1522f745dfee","fecha":"2026-12-06T20:15:59Z","categoria":"hogar","monto":15.0,"estado":"fallido"}
+Reporte = 3 pedidos, 2 ventas, S/ 100.00
+Estado del pedido de S/ 15 = fallido
+RESULTADO: OK
+
+=== 4. GET por ID: 404 si no existe y cache en Redis ===
+GET /pedidos/no-existe = 404
+Segunda consulta del pedido de S/ 40, X-Cache = HIT
+RESULTADO: OK
+
+=== 5. GET funciona con Redis detenido ===
+/redis exited
+GET con Redis detenido = 200
+  estado = completado
+  X-Cache (leido de DynamoDB) = MISS
+/redis running
+RESULTADO: OK
+
+=== 6. Un mensaje repetido no duplica el registro ni cobra de nuevo ===
+mensaje reenviado: 9cd9235f-ac03-4baa-9e9f-687b57f58c0d
+2026-12-06 20:16:11,339 INFO pedido 22baea6d-e851-46b0-99b8-f0380687221e duplicado, ya estaba completado; se descarta el mensaje
+Registros con ese pedido_id = 1
+Estado = completado
+RESULTADO: OK
+
+=== 7. Un mensaje defectuoso termina en pedidos-dlq ===
+mensaje defectuoso enviado: 23ee5f7a-a84e-45be-82fd-51fa222d0ee7
+2026-12-06 20:16:19,260 ERROR mensaje defectuoso: JSONDecodeError('Expecting value: line 1 column 1 (char 0)') (recepcion 1); no se borra, ira a pedidos-dlq
+2026-12-06 20:16:24,861 ERROR mensaje defectuoso: JSONDecodeError('Expecting value: line 1 column 1 (char 0)') (recepcion 2); no se borra, ira a pedidos-dlq
+2026-12-06 20:16:30,862 ERROR mensaje defectuoso: JSONDecodeError('Expecting value: line 1 column 1 (char 0)') (recepcion 3); no se borra, ira a pedidos-dlq
+2026-12-06 20:16:36,860 ERROR mensaje defectuoso: JSONDecodeError('Expecting value: line 1 column 1 (char 0)') (recepcion 4); no se borra, ira a pedidos-dlq
+2026-12-06 20:16:42,865 ERROR mensaje defectuoso: JSONDecodeError('Expecting value: line 1 column 1 (char 0)') (recepcion 5); no se borra, ira a pedidos-dlq
+Mensajes en pedidos-dlq = 1
+RESULTADO: OK
+
+=== 8. Circuit Breaker: se abre con la pasarela pausada y se cierra al recuperarse ===
+pasarela   0/0   0     0     147m
+POST monto 50 con la pasarela pausada = 202
+2026-12-06 20:16:55,505 ERROR pasarela no disponible para b4270d61-d538-4d7c-9044-f3860e57b976 (recepcion 1): HTTPConnectionPool(host='pasarela', port=5001): Max retries exceeded with url: /pagos (Caused by NewConnectionError("HTTPConnection(host='pasarela', port=5001): Failed to establish a new connection: [Errno 111] Connection refused"))
+2026-12-06 20:17:00,886 WARNING circuit breaker ABIERTO tras 2 fallos: se pausan los cobros 15 s
+2026-12-06 20:17:00,887 ERROR pasarela no disponible para b4270d61-d538-4d7c-9044-f3860e57b976 (recepcion 2): HTTPConnectionPool(host='pasarela', port=5001): Max retries exceeded with url: /pagos (Caused by NewConnectionError("HTTPConnection(host='pasarela', port=5001): Failed to establish a new connection: [Errno 111] Connection refused"))
+Estado mientras el circuito esta abierto = pendiente
+pasarela   0/1   0     0     147m
+2026-12-06 20:17:15,928 WARNING circuit breaker CERRADO: la pasarela respondio
+Estado tras recuperarse la pasarela = completado
+RESULTADO: OK
+
+Fallos: 0

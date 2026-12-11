@@ -1,0 +1,45 @@
+# Base de la Fase 2 (parte 4): namespace, cuota del namespace y configuracion comun.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: aliso
+---
+# Tope de recursos del namespace. Alcanza para la API en 4 replicas (maximo del HPA) mas worker y pasarela.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: aliso-cuota
+  namespace: aliso
+spec:
+  hard:
+    pods: "10"
+    requests.cpu: "1"
+    requests.memory: 1Gi
+    requests.ephemeral-storage: 2Gi
+    limits.cpu: "3"
+    limits.memory: 2Gi
+    limits.ephemeral-storage: 4Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aliso-config
+  namespace: aliso
+data:
+  # Servicios de datos en aliso-datos, por la red interna.
+  AWS_ENDPOINT_URL: http://10.70.20.20:4566
+  AWS_DEFAULT_REGION: us-east-1
+  REDIS_HOST: 10.70.20.20
+  PASARELA_URL: http://pasarela:5001
+  CB_UMBRAL: "2"
+  CB_ESPERA: "15"
+---
+# LocalStack acepta cualquier credencial; estas no son claves reales.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: aliso-aws
+  namespace: aliso
+stringData:
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test

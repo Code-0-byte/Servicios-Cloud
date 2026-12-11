@@ -1,0 +1,99 @@
+﻿Validacion Fase 4 - 2026-12-06T14:00:06
+
+=== 1. Prometheus lee Node Exporter de las 2 VM y las metricas HTTP de la API (NGINX) ===
+  instance=localhost:9090 1.00
+  instance=10.70.20.10:10254 1.00
+  instance=10.70.20.20:9100 vm=aliso-datos 1.00
+  instance=10.70.20.10:9100 vm=aliso-app 1.00
+RESULTADO: OK
+
+=== 2. Grafana con el tablero de CPU, RAM, latencia p95 y solicitudes exitosas ===
+Mercado Aliso
+  panel: Latencia p95 de la API (ms)
+  panel: Solicitudes exitosas (%)
+  panel: Solicitudes por segundo, por codigo HTTP
+  panel: Disponibilidad de los servicios medidos
+  panel: CPU por VM (%)
+  panel: RAM usada por VM (%)
+RESULTADO: OK
+
+=== 3. Caida de una replica de la API durante las consultas (carga ligera: 2 hilos, 60 s) ===
+14:00:10 cpu=1% replicas=2 deseadas=2
+volvio a 2 replicas en 0 s
+19:00:31 borro api-7dfc886947-8qw2s (replicas: api-7dfc886947-8qw2s api-7dfc886947-zps56)
+pod "api-7dfc886947-8qw2s" deleted from aliso namespace
+19:00:31 Kubernetes creo api-7dfc886947-dxpsl en 401 ms
+19:00:39 api-7dfc886947-dxpsl Ready: reposicion en 7884 ms
+api   1/2   2     1     70m
+14:00:10 carga: 2 hilos, 60 s, GET http://192.168.56.10/pedidos/529fd1e3-25e1-4424-8dfb-0bb1314dd15d
+14:00:10    1647 solicitudes      0 errores  p95    44.9 ms
+14:00:20    1586 solicitudes      0 errores  p95    44.9 ms
+14:00:30    1478 solicitudes      0 errores  p95    46.9 ms
+14:00:40    1840 solicitudes      0 errores  p95    44.8 ms
+14:00:50    1852 solicitudes      0 errores  p95    44.2 ms
+14:01:00    1750 solicitudes      0 errores  p95    44.9 ms
+   TOTAL   10153 solicitudes      0 errores  p95    44.9 ms  (169.2 solicitudes/s)
+RESULTADO: OK
+
+=== 4. HPA: sube con carga (16 hilos, 150 s) y baja solo al retirarla ===
+14:01:12 cpu=36% replicas=2 deseadas=2
+14:01:22 cpu=36% replicas=2 deseadas=2
+14:01:33 cpu=36% replicas=2 deseadas=2
+14:01:44 cpu=229% replicas=2 deseadas=4
+14:01:55 cpu=229% replicas=4 deseadas=4
+subio de 2 replicas en 45 s
+14:01:11 carga: 16 hilos, 150 s, GET http://192.168.56.10/pedidos/61dfe620-6ba7-4b56-b581-beb9644352d5
+14:01:11    5008 solicitudes      0 errores  p95    70.3 ms
+14:01:21    5239 solicitudes      0 errores  p95    70.3 ms
+14:01:31    4022 solicitudes      0 errores  p95    86.9 ms
+14:01:41    3972 solicitudes      0 errores  p95    91.3 ms
+14:01:51    5342 solicitudes      0 errores  p95    62.5 ms
+14:02:01    5520 solicitudes      0 errores  p95    57.6 ms
+14:02:11    5679 solicitudes      0 errores  p95    56.6 ms
+14:02:21    5743 solicitudes      0 errores  p95    57.6 ms
+14:02:31    5668 solicitudes      0 errores  p95    58.6 ms
+14:02:41    5667 solicitudes      0 errores  p95    58.6 ms
+14:02:51    5620 solicitudes      0 errores  p95    57.6 ms
+14:03:01    5776 solicitudes      0 errores  p95    56.6 ms
+14:03:11    5549 solicitudes      0 errores  p95    58.1 ms
+14:03:21    5767 solicitudes      0 errores  p95    54.7 ms
+14:03:31    5572 solicitudes      0 errores  p95    58.6 ms
+   TOTAL   80144 solicitudes      0 errores  p95    64.4 ms  (534.3 solicitudes/s)
+--- carga retirada ---
+14:03:42 cpu=264% replicas=4 deseadas=4
+14:03:52 cpu=264% replicas=4 deseadas=4
+14:04:03 cpu=264% replicas=4 deseadas=4
+14:04:13 cpu=264% replicas=4 deseadas=4
+14:04:24 cpu=264% replicas=4 deseadas=4
+14:04:34 cpu=264% replicas=4 deseadas=4
+14:04:45 cpu=76% replicas=4 deseadas=4
+14:04:55 cpu=76% replicas=4 deseadas=4
+14:05:05 cpu=76% replicas=4 deseadas=4
+14:05:16 cpu=76% replicas=4 deseadas=4
+14:05:26 cpu=76% replicas=4 deseadas=4
+14:05:37 cpu=1% replicas=4 deseadas=4
+14:05:49 cpu=1% replicas=4 deseadas=4
+14:05:59 cpu=1% replicas=4 deseadas=4
+14:06:09 cpu=1% replicas=4 deseadas=4
+14:06:20 cpu=1% replicas=4 deseadas=4
+14:06:31 cpu=1% replicas=4 deseadas=2
+14:06:41 cpu=1% replicas=2 deseadas=2
+bajo a 2 replicas en 180 s
+RESULTADO: OK
+
+=== 5. Lo que registro Prometheus durante las pruebas 3 y 4 ===
+Solicitudes a la API (NGINX), ultimos 7 min:
+   91386.94
+Solicitudes exitosas (%):
+   100.00
+Latencia p95 (ms):
+   47.40
+CPU maxima por VM (%):
+  vm=aliso-datos 9.11
+  vm=aliso-app 97.44
+RAM maxima por VM (%):
+  instance=10.70.20.20:9100 vm=aliso-datos 33.64
+  instance=10.70.20.10:9100 vm=aliso-app 49.58
+RESULTADO: OK
+
+Fallos: 0

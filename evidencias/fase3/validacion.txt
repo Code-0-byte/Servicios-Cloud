@@ -1,0 +1,152 @@
+﻿Validacion Fase 3 - 2026-12-06T13:35:58
+
+=== 1. Cluster Spark: Master y 2 Workers vivos ===
+master: spark://172.18.0.4:7077 ALIVE
+worker: worker-20261206181707-172.18.0.7-43469 172.18.0.7 1 core, 640 MiB
+worker: worker-20261206181707-172.18.0.6-42167 172.18.0.6 1 core, 640 MiB
+RESULTADO: OK
+
+=== 2. Prueba comun con Spark: dataset/pedidos_prueba.csv -> hogar 3 pedidos, 2 ventas, S/ 100.00 ===
+=== Plan fisico (3 filas) ===
+== Physical Plan ==
+AdaptiveSparkPlan (12)
++- Sort (11)
+   +- Exchange (10)
+      +- HashAggregate (9)
+         +- Exchange (8)
+            +- HashAggregate (7)
+               +- InMemoryTableScan (1)
+                     +- InMemoryRelation (2)
+                           +- AdaptiveSparkPlan (6)
+                              +- == Final Plan ==
+                                 ShuffleQueryStage (5), Statistics(sizeInBytes=400.0 B, rowCount=3)
+                                 +- Exchange (4)
+                                    +- Scan csv  (3)
+                              +- == Initial Plan ==
+                                 Exchange (4)
+                                 +- Scan csv  (3)
+
+=== Reporte ===
++---------+-------+------+------------+
+|categoria|pedidos|ventas|total_ventas|
++---------+-------+------+------------+
+|hogar    |3      |2     |100.00      |
++---------+-------+------+------------+
+
+Ejecutores: 2
+Cache (rdd, particiones en memoria, bytes): [('AdaptiveSparkPlan isFinalPlan=false\n+- Exchange RoundRobinPartitioning(4), REPARTITION_BY_NUM, [plan_id=6]\n   +- FileScan csv [pedido_id#0,fecha#1,categoria#2,monto#3,estado#4] Batched: false, DataFilters: [], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/datos/pedidos_prueba.csv], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<pedido_id:string,fecha:string,categoria:string,monto:decimal(12,2),estado:string>\n', 4, 3576)]
+Aplicacion: app-20261206183607-0005
+hogar        spark=[3, 2, Decimal('100.00')] python=[3, 2, Decimal('100.00')]
+ejecutor 1 en 172.18.0.7:37775: 13 tareas
+ejecutor 0 en 172.18.0.6:34949: 9 tareas
+cache: 4/4 particiones, 3576 bytes en memoria, Disk Memory Deserialized 1x Replicated
+COINCIDE
+RESULTADO: OK
+
+=== 3. Pedidos reales: API -> DynamoDB -> CSV -> CloudServer -> Spark ===
+POST monto 40 -> daf88923-92b4-4c02-969e-f06ef1e9824c
+POST monto 60 -> cbe51f4f-d8bb-4528-9821-a1ca0281500f
+POST monto 15 -> e84ce91f-1177-4e9b-aa58-db1f29fa935b
+DynamoDB: 3 pedidos exportados a CSV (279 bytes)
+CloudServer: subido s3://aliso-reportes/pedidos/pedidos.csv
+CloudServer: recuperado en /datos/pedidos.csv (identico al exportado)
+--- los 3 pedidos en el CSV recuperado de CloudServer ---
+daf88923-92b4-4c02-969e-f06ef1e9824c,2026-12-06T18:36:43Z,hogar,40.00,completado
+cbe51f4f-d8bb-4528-9821-a1ca0281500f,2026-12-06T18:36:44Z,hogar,60.00,completado
+e84ce91f-1177-4e9b-aa58-db1f29fa935b,2026-12-06T18:36:44Z,hogar,15.00,fallido
+=== Plan fisico (3 filas) ===
+== Physical Plan ==
+AdaptiveSparkPlan (12)
++- Sort (11)
+   +- Exchange (10)
+      +- HashAggregate (9)
+         +- Exchange (8)
+            +- HashAggregate (7)
+               +- InMemoryTableScan (1)
+                     +- InMemoryRelation (2)
+                           +- AdaptiveSparkPlan (6)
+                              +- == Final Plan ==
+                                 ShuffleQueryStage (5), Statistics(sizeInBytes=400.0 B, rowCount=3)
+                                 +- Exchange (4)
+                                    +- Scan csv  (3)
+                              +- == Initial Plan ==
+                                 Exchange (4)
+                                 +- Scan csv  (3)
+
+=== Reporte ===
++---------+-------+------+------------+
+|categoria|pedidos|ventas|total_ventas|
++---------+-------+------+------------+
+|hogar    |3      |2     |100.00      |
++---------+-------+------+------------+
+
+Ejecutores: 2
+Cache (rdd, particiones en memoria, bytes): [('AdaptiveSparkPlan isFinalPlan=false\n+- Exchange RoundRobinPartitioning(4), REPARTITION_BY_NUM, [plan_id=6]\n   +- FileScan csv [pedido_id#0,fecha#1,categoria#2,monto#3,estado#4] Batched: false, DataFilters: [], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/datos/pedidos.csv], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<pedido_id:string,fecha:string,categoria:string,monto:decimal(12,2),estado:string>\n', 4, 3576)]
+Aplicacion: app-20261206183656-0006
+hogar        spark=[3, 2, Decimal('100.00')] python=[3, 2, Decimal('100.00')]
+ejecutor 1 en 172.18.0.7:39175: 14 tareas
+ejecutor 0 en 172.18.0.6:36845: 8 tareas
+cache: 4/4 particiones, 3576 bytes en memoria, Disk Memory Deserialized 1x Replicated
+COINCIDE
+RESULTADO: OK
+
+=== 4. Lote sintetico de 10 000 filas repartido en los 2 ejecutores, con cache ===
+10000 filas escritas en /datos/lote_10000.csv
+=== Plan fisico (10000 filas) ===
+== Physical Plan ==
+AdaptiveSparkPlan (12)
++- Sort (11)
+   +- Exchange (10)
+      +- HashAggregate (9)
+         +- Exchange (8)
+            +- HashAggregate (7)
+               +- InMemoryTableScan (1)
+                     +- InMemoryRelation (2)
+                           +- AdaptiveSparkPlan (6)
+                              +- == Final Plan ==
+                                 ShuffleQueryStage (5), Statistics(sizeInBytes=1364.7 KiB, rowCount=1.00E+4)
+                                 +- Exchange (4)
+                                    +- Scan csv  (3)
+                              +- == Initial Plan ==
+                                 Exchange (4)
+                                 +- Scan csv  (3)
+
+=== Reporte ===
++-----------+-------+------+------------+
+|categoria  |pedidos|ventas|total_ventas|
++-----------+-------+------+------------+
+|alimentos  |2479   |2413  |614896.28   |
+|electronica|2496   |2414  |634032.61   |
+|hogar      |2513   |2442  |627053.45   |
+|ropa       |2512   |2441  |638501.47   |
++-----------+-------+------+------------+
+
+Ejecutores: 2
+Cache (rdd, particiones en memoria, bytes): [('AdaptiveSparkPlan isFinalPlan=false\n+- Exchange RoundRobinPartitioning(4), REPARTITION_BY_NUM, [plan_id=6]\n   +- FileScan csv [pedido_id#0,fecha#1,categoria#2,monto#3,estado#4] Batched: false, DataFilters: [], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/datos/lote_10000.csv], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<pedido_id:string,fecha:string,categoria:string,monto:decimal(12,2),estado:string>\n', 4, 754424)]
+Aplicacion: app-20261206183741-0007
+alimentos    spark=[2479, 2413, Decimal('614896.28')] python=[2479, 2413, Decimal('614896.28')]
+electronica  spark=[2496, 2414, Decimal('634032.61')] python=[2496, 2414, Decimal('634032.61')]
+hogar        spark=[2513, 2442, Decimal('627053.45')] python=[2513, 2442, Decimal('627053.45')]
+ropa         spark=[2512, 2441, Decimal('638501.47')] python=[2512, 2441, Decimal('638501.47')]
+ejecutor 1 en 172.18.0.7:43169: 14 tareas
+ejecutor 0 en 172.18.0.6:42523: 8 tareas
+cache: 4/4 particiones, 754424 bytes en memoria, Disk Memory Deserialized 1x Replicated
+COINCIDE
+RESULTADO: OK
+
+=== 5. Copia de la evidencia de la UI de Spark y de los reportes ===
+evidencias\fase3\evidencia\lote_10000-executors.json
+evidencias\fase3\evidencia\lote_10000-stages.json
+evidencias\fase3\evidencia\lote_10000-storage-rdd.json
+evidencias\fase3\evidencia\pedidos-executors.json
+evidencias\fase3\evidencia\pedidos-stages.json
+evidencias\fase3\evidencia\pedidos-storage-rdd.json
+evidencias\fase3\evidencia\pedidos_prueba-executors.json
+evidencias\fase3\evidencia\pedidos_prueba-stages.json
+evidencias\fase3\evidencia\pedidos_prueba-storage-rdd.json
+evidencias\fase3\reportes\lote_10000\part-00000-45ea7f47-c6ff-4316-9a21-42f13e0a87c2-c000.csv
+evidencias\fase3\reportes\pedidos\part-00000-e0bef53a-8c95-42ed-bf93-965adff935ad-c000.csv
+evidencias\fase3\reportes\pedidos_prueba\part-00000-a552070a-331a-4556-afdd-90db0b126e48-c000.csv
+RESULTADO: OK
+
+Fallos: 0

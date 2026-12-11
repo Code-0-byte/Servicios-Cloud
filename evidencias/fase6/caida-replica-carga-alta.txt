@@ -1,0 +1,42 @@
+Caida de replica con carga alta - 2026-12-06 (Fase 6)
+Carga: python pruebas/fase4/carga.py 240 16; a los ~75 s: remoto.sh reponer
+
+=== reponer (aliso-app, hora UTC) ===
+NAME   REFERENCE        TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+api    Deployment/api   cpu: 222%/60%   2         4         4          100m
+19:30:12 borro api-7dfc886947-4fg9f (replicas: api-7dfc886947-4fg9f api-7dfc886947-dxpsl api-7dfc886947-vm4tp api-7dfc886947-zps56)
+pod "api-7dfc886947-4fg9f" deleted from aliso namespace
+19:30:17 Kubernetes creo api-7dfc886947-nsrdn en 4327 ms
+19:30:30 api-7dfc886947-nsrdn Ready: reposicion en 17157 ms
+api   4/4   4     4     100m
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+api    4/4     4            4           100m
+
+=== carga (hora local, UTC-5) ===
+14:28:56 carga: 16 hilos, 240 s, GET http://192.168.56.10/pedidos/633796d1-bb27-44b1-9129-e2188596683b
+14:28:56    3890 solicitudes      0 errores  p95    89.6 ms
+14:29:06    4035 solicitudes      0 errores  p95    89.8 ms
+14:29:16    5308 solicitudes      0 errores  p95    70.3 ms
+14:29:26    5223 solicitudes      0 errores  p95    69.3 ms
+14:29:36    3622 solicitudes      0 errores  p95    99.0 ms
+14:29:46    4533 solicitudes      0 errores  p95    78.4 ms
+14:29:56    5227 solicitudes      0 errores  p95    61.5 ms
+14:30:06    3661 solicitudes      1 errores  p95    92.7 ms
+14:30:16    3535 solicitudes      0 errores  p95    96.2 ms
+14:30:26    4856 solicitudes      0 errores  p95    67.4 ms
+14:30:36    4688 solicitudes      0 errores  p95    69.3 ms
+14:30:46    4638 solicitudes      0 errores  p95    68.8 ms
+14:30:56    4682 solicitudes      0 errores  p95    68.3 ms
+14:31:06    4645 solicitudes      0 errores  p95    67.9 ms
+14:31:16    4843 solicitudes      0 errores  p95    63.4 ms
+14:31:26    4954 solicitudes      0 errores  p95    63.4 ms
+14:31:36    3273 solicitudes      0 errores  p95    98.6 ms
+14:31:46    4197 solicitudes      0 errores  p95    82.0 ms
+14:31:56    2384 solicitudes      0 errores  p95   201.5 ms
+14:32:06    4593 solicitudes      0 errores  p95    71.2 ms
+14:32:16    3383 solicitudes      0 errores  p95   115.2 ms
+14:32:26    4178 solicitudes      0 errores  p95    96.6 ms
+14:32:36    4669 solicitudes      0 errores  p95    65.4 ms
+14:32:46    4473 solicitudes      0 errores  p95    70.0 ms
+   TOTAL  103490 solicitudes      1 errores  p95    79.6 ms  (431.2 solicitudes/s)
+Errores por tipo: {'HTTP 502': 1}

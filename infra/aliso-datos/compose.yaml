@@ -1,0 +1,194 @@
+# Servicios de aliso-datos: datos de la Fase 1 (parte 3), analitica de la Fase 3 (parte 5) y
+# monitoreo de la Fase 4 (parte 6).
+#   docker compose -f infra/aliso-datos/compose.yaml up -d
+# Las tareas (exportador y spark-driver) solo corren a pedido:
+#   docker compose -f infra/aliso-datos/compose.yaml run --rm exportador
+# Los puertos se publican solo en la red interna (10.70.20.20): Windows no los ve.
+# Limites de memoria acordados en la guia: LocalStack 1 GiB, Redis 256 MiB, CloudServer 512 MiB,
+# Spark Master 512 MiB, 2 Workers de 1 GiB, Prometheus 256 MiB y Grafana 512 MiB.
+#
+# ${HOME}/datos-spark es la carpeta compartida por el exportador y los nodos de Spark (misma ruta
+# /datos en todos). Queda fuera del repo para que infra/sincronizar.ps1 no la borre.
+
+include:
+  - ../../monitoreo/node-exporter.yaml
+
+x-spark: &spark
+  image: apache/spark:3.5.10-python3
+  restart: unless-stopped
+  volumes:
+    - ${HOME}/datos-spark:/datos
+
+services:
+  localstack:
+    # 4.14 es la ultima version que arranca sin LOCALSTACK_AUTH_TOKEN.
+    # Las versiones 2026.x se cierran con "License activation failed" (codigo 55).
+    image: localstack/localstack:4.14
+    container_name: localstack
+    restart: unless-stopped
+    ports:
+      - "10.70.20.20:4566:4566"
+    environment:
+      SERVICES: sqs,dynamodb
+      # Las URL de las colas usan esta IP y una ruta, asi funcionan desde aliso-app.
+      LOCALSTACK_HOST: "10.70.20.20:4566"
+      SQS_ENDPOINT_STRATEGY: path
+    volumes:
+      # Crea la cola, la DLQ y la tabla cada vez que LocalStack arranca (no guarda datos entre reinicios).
+      - ./init:/etc/localstack/init/ready.d:ro
+    mem_limit: 1g
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "bash", "-c", "awslocal dynamodb describe-table --table-name pedidos >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "10.70.20.20:6379:6379"
+    # Sin clave: solo se publica en la red interna del laboratorio.
+    command: ["redis-server", "--protected-mode", "no", "--maxmemory", "200mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    mem_limit: 256m
+    cpus: 0.5
+
+  # Almacenamiento de objetos con API S3. Solo lo ven los contenedores de este Compose.
+  cloudserver:
+    image: zenko/cloudserver:latest-7.70.10
+    container_name: cloudserver
+    restart: unless-stopped
+    # Con 512 MiB el cgroup mataba los procesos por OOM (salida 137). Dos causas:
+    # - config.json trae "clusters": 10 (10 procesos de Node) y no hay variable para cambiarlo: se deja en 1.
+    # - "yarn start" usa yarn y npm-run-all como lanzadores (7 procesos de Node, ~420 MiB): se arrancan
+    #   directo los mismos 3 servidores que lanza (metadatos, datos y S3).
+    # `wait -n; exit 1`: si cae cualquiera de los 3, el contenedor termina y Docker lo reinicia.
+    entrypoint: ["sh", "-c", "sed -i 's/\"clusters\": [0-9]*/\"clusters\": 1/' config.json && exec ./docker-entrypoint.sh bash -c 'node mdserver.js & node dataserver.js & node index.js & wait -n; exit 1'"]
+    environment:
+      ENDPOINT: cloudserver
+      REMOTE_MANAGEMENT_DISABLE: "1"
+      # Tope de heap por proceso de Node (son 4): sin el, el contenedor quedaba en ~490 de 512 MiB.
+      NODE_OPTIONS: "--max-old-space-size=96"
+    volumes:
+      # Los objetos quedan en un volumen de Docker (almacenamiento en bloques del disco de la VM).
+      - objetos-datos:/usr/src/app/localData
+      - objetos-metadatos:/usr/src/app/localMetadata
+    mem_limit: 512m
+    cpus: 0.5
+
+  spark-master:
+    <<: *spark
+    container_name: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    environment:
+      SPARK_DAEMON_MEMORY: 384m
+    ports:
+      - "10.70.20.20:8080:8080"
+    mem_limit: 512m
+    cpus: 0.5
+
+  spark-worker-1:
+    <<: *spark
+    container_name: spark-worker-1
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    environment: &worker
+      SPARK_WORKER_CORES: "1"
+      # Cabe un ejecutor de 512 MiB; el resto del limite del contenedor es para el proceso Worker.
+      SPARK_WORKER_MEMORY: 640m
+      SPARK_DAEMON_MEMORY: 128m
+    depends_on: [spark-master]
+    mem_limit: 1g
+    cpus: 1.0
+
+  spark-worker-2:
+    <<: *spark
+    container_name: spark-worker-2
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    environment: *worker
+    depends_on: [spark-master]
+    mem_limit: 1g
+    cpus: 1.0
+
+  # Driver de los trabajos (modo cliente). Su UI (4040) vive mientras corre el trabajo.
+  spark-driver:
+    <<: *spark
+    restart: "no"
+    profiles: ["tareas"]
+    hostname: spark-driver
+    volumes:
+      - ${HOME}/datos-spark:/datos
+      - ../../spark:/trabajos:ro
+    ports:
+      - "10.70.20.20:4040:4040"
+    entrypoint: ["/opt/spark/bin/spark-submit", "--master", "spark://spark-master:7077",
+                 "--conf", "spark.driver.host=spark-driver", "--conf", "spark.driver.bindAddress=0.0.0.0",
+                 "--executor-memory", "512m", "--executor-cores", "1", "--total-executor-cores", "2",
+                 # Sin esto el trabajo arranca con el primer ejecutor que se registra y el otro puede quedar sin tareas.
+                 "--conf", "spark.scheduler.minRegisteredResourcesRatio=1.0",
+                 "--conf", "spark.scheduler.maxRegisteredResourcesWaitingTime=60s",
+                 "--conf", "spark.locality.wait=0s",
+                 "--driver-memory", "512m"]
+    mem_limit: 768m
+
+  # Exporta la tabla pedidos de DynamoDB a CSV, lo guarda en CloudServer y lo recupera en /datos.
+  exportador:
+    build: ../../spark/exportador
+    image: aliso/exportador:0.1
+    restart: "no"
+    profiles: ["tareas"]
+    environment:
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      DYNAMODB_URL: http://localstack:4566
+      S3_URL: http://cloudserver:8000
+      # Credenciales por defecto de CloudServer (conf/authdata.json de la imagen); solo es un laboratorio.
+      S3_ACCESS_KEY: accessKey1
+      S3_SECRET_KEY: verySecretKey1
+    volumes:
+      - ${HOME}/datos-spark:/datos
+    mem_limit: 256m
+
+  # Monitoreo (parte 6). Configuracion en monitoreo/; tras infra/sincronizar.ps1 hay que recrearlos
+  # (up -d --force-recreate prometheus grafana) porque los montajes apuntan a la copia borrada.
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: prometheus
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    ports:
+      - "10.70.20.20:9090:9090"
+    volumes:
+      - ../../monitoreo/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metricas:/prometheus
+    # 256m: usa ~55 MiB; le cede 256 MiB a Grafana sin pasar el total de 5 GiB de la VM.
+    mem_limit: 256m
+    cpus: 0.5
+
+  grafana:
+    image: grafana/grafana:13.0.14
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "10.70.20.20:3000:3000"
+    environment:
+      # Lectura sin clave para la demo; solo se publica en la red interna. Para editar: admin/admin.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/tableros/aliso.json
+      # El recolector de Go libera memoria antes de llegar al limite del contenedor.
+      GOMEMLIMIT: 400MiB
+    volumes:
+      - ../../monitoreo/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../../monitoreo/grafana/tableros:/etc/grafana/tableros:ro
+    depends_on: [prometheus]
+    # Con 256m y 384m el cgroup lo mataba (OOM) al abrir el tablero con refresco de 5 s durante la carga.
+    mem_limit: 512m
+    cpus: 0.5
+
+volumes:
+  objetos-datos:
+  objetos-metadatos:
+  metricas:
